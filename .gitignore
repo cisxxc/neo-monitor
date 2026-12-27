@@ -1,0 +1,4 @@
+/target
+/installer/*.exe
+*.pdb
+__pycache__/

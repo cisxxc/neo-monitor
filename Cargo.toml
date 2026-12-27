@@ -1,0 +1,17 @@
+[package]
+name = "neo-monitor"
+version = "1.0.0"
+edition = "2021"
+publish = false
+license = "MIT"
+description = "Native hardware monitor for the Stream Deck Neo"
+
+# No dependencies: every Windows, PawnIO and NVIDIA call is declared in src/.
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
