@@ -75,7 +75,8 @@ makensis installer\neo-monitor.nsi
 | `src/tray.rs`, `src/install.rs`, `src/settings.rs` | Tray icon, automatic start and settings |
 | `tools/` | Scripts that made the font and icon files |
 
-Pushing a tag such as `v1.0.0` builds the installer and attaches it to a draft release.
+To release, create a release on GitHub with a new tag such as `v1.0.0`, matching the version in `Cargo.toml`.
+The installer is built and attached to it a few minutes later.
 
 ## Contributing and licence
 

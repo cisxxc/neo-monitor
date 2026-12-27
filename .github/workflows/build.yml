@@ -37,9 +37,17 @@ jobs:
         with:
           name: installer
           path: installer/*-setup.exe
-      - name: Draft release
+      # Creating a release on GitHub's website also creates its tag, which starts this build.
+      # The installer is added to that release, or to a new draft if only a tag was pushed.
+      - name: Attach to the release
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" installer/*-setup.exe --draft --title "Neo Monitor ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md --repo "$GITHUB_REPOSITORY"
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" installer/*-setup.exe --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" installer/*-setup.exe --draft --title "Neo Monitor ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md
+          fi
