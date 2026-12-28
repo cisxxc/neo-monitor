@@ -3,7 +3,6 @@ name: Build
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
 
 permissions:
@@ -22,10 +21,6 @@ jobs:
         run: cargo test --locked
       - name: Build
         run: cargo build --release --locked
-      - name: Check that the tag matches the version
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: bash
-        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
       - name: Installer
         shell: pwsh
         run: |
@@ -37,17 +32,24 @@ jobs:
         with:
           name: installer
           path: installer/*-setup.exe
-      # Creating a release on GitHub's website also creates its tag, which starts this build.
-      # The installer is added to that release, or to a new draft if only a tag was pushed.
-      - name: Attach to the release
-        if: startsWith(github.ref, 'refs/tags/v')
+      # Published releases can't be changed, so the installer goes into a draft first.
+      # Publishing the draft on GitHub's website creates the version tag.
+      - name: Prepare the draft release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" installer/*-setup.exe --clobber
-          else
-            gh release create "$GITHUB_REF_NAME" installer/*-setup.exe --draft --title "Neo Monitor ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md
+          version=$(sed -n 's/^version = "\(.*\)"\r\?$/\1/p' Cargo.toml | head -1)
+          tag="v$version"
+          draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || echo none)
+          if [ "$draft" = false ]; then
+            echo "$tag is already published; change the version in Cargo.toml to release again."
+            exit 0
           fi
+          awk -v v="$version" '{sub(/\r$/,"")} /^## /{on=($2==v); next} on' CHANGELOG.md > notes.md
+          if [ "$draft" = true ]; then
+            gh release delete "$tag" --yes
+          fi
+          gh release create "$tag" installer/*-setup.exe --draft --target "$GITHUB_SHA" --title "Neo Monitor $version" --notes-file notes.md
