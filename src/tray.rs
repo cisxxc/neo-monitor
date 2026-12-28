@@ -298,6 +298,6 @@ pub fn message(text: &str) {
 
 /// The program's own icon, at the size the tray uses on this display.
 fn load_icon(instance: Handle) -> Handle {
-    const ICON: *const u16 = 1 as *const u16;
+    const ICON: *const u16 = std::ptr::without_provenance(1); // resource number 1
     unsafe { LoadImageW(instance, ICON, 1, GetSystemMetrics(49), GetSystemMetrics(50), 0) }
 }

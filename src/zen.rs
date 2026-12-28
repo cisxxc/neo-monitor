@@ -93,7 +93,7 @@ impl<D: Driver> Zen<D> {
 mod tests {
     use super::*;
 
-    /// Answers with the values a real 7800X3D gave in the stage 1 test.
+    /// Answers with the values a real 7800X3D gave.
     struct Fake {
         table_temp: f32,
         refusals: u32,

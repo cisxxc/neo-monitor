@@ -75,9 +75,7 @@ fn entry(r: &mut Vec<u8>, kind: u16, name: u16, language: u16, data: &[u8]) {
 }
 
 fn pad(v: &mut Vec<u8>) {
-    while v.len() % 4 != 0 {
-        v.push(0);
-    }
+    v.resize(v.len().next_multiple_of(4), 0);
 }
 
 fn version() -> Vec<u8> {

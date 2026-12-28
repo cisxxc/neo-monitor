@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+# Two pushes in a row build one after the other, so they can't both touch the draft.
+concurrency:
+  group: build-${{ github.ref }}
+
 jobs:
   build:
     runs-on: windows-latest
@@ -43,13 +47,16 @@ jobs:
         run: |
           version=$(sed -n 's/^version = "\(.*\)"\r\?$/\1/p' Cargo.toml | head -1)
           tag="v$version"
-          draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || echo none)
-          if [ "$draft" = false ]; then
-            echo "$tag is already published; change the version in Cargo.toml to release again."
-            exit 0
-          fi
+          state=$(gh release view "$tag" --json isDraft,assets --jq '"\(.isDraft) \(.assets | length)"' 2>/dev/null || echo none)
           awk -v v="$version" '{sub(/\r$/,"")} /^## /{on=($2==v); next} on' CHANGELOG.md > notes.md
-          if [ "$draft" = true ]; then
-            gh release delete "$tag" --yes
-          fi
-          gh release create "$tag" installer/*-setup.exe --draft --target "$GITHUB_SHA" --title "Neo Monitor $version" --notes-file notes.md
+          case "$state" in
+            none)
+              gh release create "$tag" installer/*-setup.exe --draft --target "$GITHUB_SHA" --title "Neo Monitor $version" --notes-file notes.md ;;
+            true*)
+              gh release upload "$tag" installer/*-setup.exe --clobber
+              gh release edit "$tag" --draft --target "$GITHUB_SHA" --notes-file notes.md ;;
+            "false 0")
+              echo "::warning::$tag was published without an installer. Change the version in Cargo.toml to release again." ;;
+            *)
+              echo "$tag is already published. Change the version in Cargo.toml to release again." ;;
+          esac

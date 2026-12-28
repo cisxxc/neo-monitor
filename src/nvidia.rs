@@ -80,7 +80,7 @@ impl Gpu {
             }
             cards.push((mem[0], String::from_utf8_lossy(&text[..end]).into_owned(), dev));
         }
-        cards.sort_by(|a, b| b.0.cmp(&a.0));
+        cards.sort_by_key(|c| std::cmp::Reverse(c.0));
         let (_, name, dev) = cards.into_iter().next().ok_or("no NVIDIA card found")?;
         let limit = read(find!(lib, "nvmlDeviceGetEnforcedPowerLimit", GetU32), dev);
         let default = read(find!(lib, "nvmlDeviceGetPowerManagementDefaultLimit", GetU32), dev);

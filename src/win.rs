@@ -141,8 +141,7 @@ pub fn ram() -> Option<(f32, f32)> {
 pub fn own_cost() -> (f32, f64) {
     unsafe {
         let p = GetCurrentProcess();
-        let mut m = ProcessMemory::default();
-        m.cb = std::mem::size_of::<ProcessMemory>() as u32;
+        let mut m = ProcessMemory { cb: std::mem::size_of::<ProcessMemory>() as u32, ..Default::default() };
         K32GetProcessMemoryInfo(p, &mut m, m.cb);
         let (mut c, mut e, mut k, mut u) = Default::default();
         GetProcessTimes(p, &mut c, &mut e, &mut k, &mut u);
