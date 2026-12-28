@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- Runs on PCs without the Microsoft Visual C++ Redistributable
+
 ## 1.0.2
 
 First release with an installer. (1.0.0 and 1.0.1 were source code only.)
