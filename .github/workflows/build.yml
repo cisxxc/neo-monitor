@@ -25,6 +25,12 @@ jobs:
         run: cargo test --locked
       - name: Build
         run: cargo build --release --locked
+      - name: Check that no extra runtime is needed
+        shell: bash
+        run: |
+          if grep -qaiE "vcruntime|api-ms-win-crt" target/release/neo-monitor.exe; then
+            echo "::error::The program needs the Visual C++ Redistributable"; exit 1
+          fi
       - name: Installer
         shell: pwsh
         run: |
